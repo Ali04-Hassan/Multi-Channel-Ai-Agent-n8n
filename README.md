@@ -1,9 +1,13 @@
-# Phase 1: n8n Setup and Multi-channel Architecture
+# Phase 1 & 2: Foundation, Architecture and Message Collection
 
-## Objective
-Set up the n8n environment and design the architecture that connects multiple communication channels to one centralized AI system.
+Part of the **Multi-channel AI Agent** project (n8n) built during the Big Brains AI Automation Internship.
 
-## Fictional Business: EduNova Academy
+## Phase 1: n8n Setup and Multi-channel Architecture
+
+### Objective
+Set up n8n and design the architecture that connects multiple communication channels to one centralized AI system.
+
+### Fictional Business: EduNova Academy
 An online education platform offering programming, AI and automation courses.
 
 | # | Service | Price |
@@ -16,35 +20,78 @@ An online education platform offering programming, AI and automation courses.
 
 Support hours: Mon-Sat, 9 AM - 6 PM
 
-## Communication Channels
+### Channels
 | Channel | n8n Node | Note |
 |---|---|---|
 | Website Chat | Chat Trigger | Hosted chat |
 | Email | Gmail Trigger | Polls every minute |
-| WhatsApp | Webhook | Simulated using POST requests |
+| WhatsApp | Webhook | Simulated with POST requests |
 
-## Architecture
+### Architecture
 Website Chat / Email / WhatsApp → n8n Triggers → Normalize Data → Customer ID → AI Agent → Reply (same channel) → CRM Database
 
 ![Architecture](../docs/architecture.png)
 
-## What I Built
+### What I Built
 - Created the n8n project **Multi-channel AI Agent** on n8n Cloud
 - Built 3 independent test workflows, one per channel
-- Normalized each channel into one common format:
-  `channel | sender_id | name | email | phone | message | timestamp`
-- Merged the 3 channels into one master intake workflow
-- Stored messages in Google Sheets (EduNova CRM)
+- Merged them into one master intake workflow connected to Google Sheets (EduNova CRM)
+
+---
+
+## Phase 2: Multi-channel Message Collection
+
+### Objective
+Receive messages from every channel and convert each one into one standardized format.
+
+### Standard Message Format
+| Field | Description |
+|---|---|
+| `message_id` | Unique ID (channel prefix + timestamp + random) |
+| `channel` | `whatsapp`, `email` or `website_chat` |
+| `sender_id` | Phone, email or chat session ID |
+| `name` | Sender name (when available) |
+| `email` | Sender email (when available) |
+| `phone` | Phone number (when available) |
+| `message` | Message content |
+| `timestamp` | Time received |
+
+Message ID prefixes: `WA-` WhatsApp, `EM-` Email, `WC-` Website Chat
+Example: `WA-20261201153045-k3x9ab`
+
+### How Data Is Extracted
+| Channel | Name | Email | Phone |
+|---|---|---|---|
+| WhatsApp | From payload | Regex from message text | From payload |
+| Email | Parsed from `From` header | Parsed from `From` header | Empty |
+| Website Chat | Regex ("I'm Sara...") | Regex from message text | Empty |
+
+### Testing
+Each channel was tested with **5 fictional customer messages (15 total)**. All messages were stored in Google Sheets with unique message IDs.
+
+```bash
+curl -X POST https://YOUR-N8N-URL/webhook/whatsapp-incoming \
+  -H "Content-Type: application/json" \
+  -d '{"from":"+923001111111","name":"Sara Khan","message":"What is the Python course fee?"}'
+```
+
+---
 
 ## Key Learnings
 - Every channel sends data in a different format, so **normalization** is essential
-- **Test URL vs Production URL** in webhooks
-- **Schema consistency**: all sources must produce the same fields, even when some are empty
-- Manual Mapping vs JSON mode in the Edit Fields node
+- **Schema consistency**: all sources produce the same fields, even when some are empty
+- Test URL vs Production URL in webhooks
+- Regex for extracting email and name from free text
+- Generating unique IDs with n8n expressions
 
 ## Files
 - `workflows/` : exported n8n workflow JSON files
-- `../screenshots/phase-1/` : execution and output proofs
+- `../screenshots/phase-1-2/` : executions, Google Sheet and extraction proofs
 
 ## Status
-✅ Completed
+| Phase | Status |
+|---|---|
+| Phase 1 | ✅ Completed |
+| Phase 2 | ✅ Completed |
+
+Next: [Phase 3: Unified Customer Profile and CRM](../phase-3-unified-crm/)
